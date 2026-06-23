@@ -130,6 +130,33 @@ bool Rules::capturesLine(const std::vector<Position> &captures, const std::vecto
 	return false;
 }
 
+bool Rules::isDoubleThree(const Board &board, std::size_t x, std::size_t y, Board::Cell cell)
+{
+	return countFreeThrees(board, x, y, cell) >= 2;
+}
+
+int Rules::countFreeThrees(const Board &board, std::size_t x, std::size_t y, Board::Cell cell)
+{
+	const int startX = static_cast<int>(x);
+	const int startY = static_cast<int>(y);
+	const int directions[4][2] = {
+		{1, 0},
+		{0, 1},
+		{1, 1},
+		{1, -1}
+	};
+	int count = 0;
+
+	if (cell == Board::Empty || board.getCell(x, y) != cell)
+		return 0;
+	for (int i = 0; i < 4; ++i)
+	{
+		if (hasFreeThreeInDirection(board, startX, startY, directions[i][0], directions[i][1], cell))
+			++count;
+	}
+	return count;
+}
+
 int Rules::countDirection(const Board &board, int x, int y, int dx, int dy, Board::Cell cell)
 {
 	int count = 0;
@@ -144,6 +171,69 @@ int Rules::countDirection(const Board &board, int x, int y, int dx, int dy, Boar
 		y += dy;
 	}
 	return count;
+}
+
+bool Rules::hasFreeThreeInDirection(const Board &board, int x, int y, int dx, int dy, Board::Cell cell)
+{
+	for (int offset = -4; offset <= 4; ++offset)
+	{
+		const int extensionX = x + dx * offset;
+		const int extensionY = y + dy * offset;
+
+		if (offset == 0 || !isInBounds(extensionX, extensionY))
+			continue;
+		if (board.getCell(static_cast<std::size_t>(extensionX), static_cast<std::size_t>(extensionY)) != Board::Empty)
+			continue;
+		if (createsOpenFour(board, x, y, extensionX, extensionY, dx, dy, cell))
+			return true;
+	}
+	return false;
+}
+
+bool Rules::createsOpenFour(const Board &board, int originalX, int originalY, int extensionX, int extensionY, int dx, int dy, Board::Cell cell)
+{
+	Board testBoard = board;
+	int startX;
+	int startY;
+	int endBeforeX;
+	int endBeforeY;
+	int endAfterX;
+	int endAfterY;
+	int count;
+
+	testBoard.setCell(static_cast<std::size_t>(extensionX), static_cast<std::size_t>(extensionY), cell);
+	startX = extensionX;
+	startY = extensionY;
+	while (isInBounds(startX - dx, startY - dy)
+		&& testBoard.getCell(static_cast<std::size_t>(startX - dx), static_cast<std::size_t>(startY - dy)) == cell)
+	{
+		startX -= dx;
+		startY -= dy;
+	}
+	count = 0;
+	while (isInBounds(startX + dx * count, startY + dy * count)
+		&& testBoard.getCell(static_cast<std::size_t>(startX + dx * count), static_cast<std::size_t>(startY + dy * count)) == cell)
+		++count;
+	if (count != 4 || !segmentContains(startX, startY, dx, dy, count, originalX, originalY))
+		return false;
+	endBeforeX = startX - dx;
+	endBeforeY = startY - dy;
+	endAfterX = startX + dx * count;
+	endAfterY = startY + dy * count;
+	return isInBounds(endBeforeX, endBeforeY)
+		&& isInBounds(endAfterX, endAfterY)
+		&& testBoard.getCell(static_cast<std::size_t>(endBeforeX), static_cast<std::size_t>(endBeforeY)) == Board::Empty
+		&& testBoard.getCell(static_cast<std::size_t>(endAfterX), static_cast<std::size_t>(endAfterY)) == Board::Empty;
+}
+
+bool Rules::segmentContains(int startX, int startY, int dx, int dy, int length, int x, int y)
+{
+	for (int i = 0; i < length; ++i)
+	{
+		if (startX + dx * i == x && startY + dy * i == y)
+			return true;
+	}
+	return false;
 }
 
 Board::Cell Rules::opponentOf(Board::Cell cell)

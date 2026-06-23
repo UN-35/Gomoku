@@ -181,6 +181,62 @@ static bool testOpponentCannotCaptureSolidFive()
 	return true;
 }
 
+static bool testDoubleThreeDetected()
+{
+	Board board;
+
+	board.setCell(4, 5, Board::Black);
+	board.setCell(6, 5, Board::Black);
+	board.setCell(5, 4, Board::Black);
+	board.setCell(5, 6, Board::Black);
+	board.setCell(5, 5, Board::Black);
+	if (Rules::countFreeThrees(board, 5, 5, Board::Black) != 2
+		|| !Rules::isDoubleThree(board, 5, 5, Board::Black))
+	{
+		std::cerr << "double-three detected failed\n";
+		return false;
+	}
+	return true;
+}
+
+static bool testSingleFreeThreeAllowed()
+{
+	Board board;
+
+	board.setCell(4, 5, Board::Black);
+	board.setCell(6, 5, Board::Black);
+	board.setCell(5, 5, Board::Black);
+	if (Rules::countFreeThrees(board, 5, 5, Board::Black) != 1
+		|| Rules::isDoubleThree(board, 5, 5, Board::Black))
+	{
+		std::cerr << "single free-three allowed failed\n";
+		return false;
+	}
+	return true;
+}
+
+static bool testDoubleThreeWithCaptureException()
+{
+	Board board;
+	std::vector<Rules::Position> captures;
+
+	board.setCell(5, 4, Board::Black);
+	board.setCell(5, 6, Board::Black);
+	board.setCell(4, 4, Board::Black);
+	board.setCell(6, 6, Board::Black);
+	board.setCell(6, 5, Board::White);
+	board.setCell(7, 5, Board::White);
+	board.setCell(8, 5, Board::Black);
+	board.setCell(5, 5, Board::Black);
+	captures = Rules::findCaptures(board, 5, 5, Board::Black);
+	if (!Rules::isDoubleThree(board, 5, 5, Board::Black) || captures.size() != 2)
+	{
+		std::cerr << "double-three capture exception failed\n";
+		return false;
+	}
+	return true;
+}
+
 int main()
 {
 	if (!testHorizontal()
@@ -195,7 +251,10 @@ int main()
 		|| !testTwoDirectionCapture()
 		|| !testWinningLineReturned()
 		|| !testOpponentCanCaptureLine()
-		|| !testOpponentCannotCaptureSolidFive())
+		|| !testOpponentCannotCaptureSolidFive()
+		|| !testDoubleThreeDetected()
+		|| !testSingleFreeThreeAllowed()
+		|| !testDoubleThreeWithCaptureException())
 		return 1;
 	std::cout << "Rules tests passed\n";
 	return 0;

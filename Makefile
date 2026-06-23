@@ -12,6 +12,7 @@ SRC_DIR := src
 OBJ_DIR := obj
 
 SRCS := $(SRC_DIR)/Board.cpp \
+	$(SRC_DIR)/AI.cpp \
 	$(SRC_DIR)/Game.cpp \
 	$(SRC_DIR)/Rules.cpp \
 	$(SRC_DIR)/UI.cpp \
