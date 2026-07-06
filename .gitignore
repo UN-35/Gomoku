@@ -11,6 +11,9 @@ obj/
 *.tmp
 *.temp
 
+# Documentation
+docs/
+
 # OS/editor files
 .DS_Store
 Thumbs.db
