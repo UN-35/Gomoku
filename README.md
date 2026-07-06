@@ -36,7 +36,7 @@ make
 ```sh
 make test       # run rule and AI validation tests
 make bench      # run AI benchmark positions
-make ai-report  # print an AI defense report and benchmark table
+make ai-report  # print an AI architecture report and benchmark table
 make clean      # remove object files
 make fclean     # remove objects and generated executables
 make re         # rebuild from clean
@@ -251,40 +251,6 @@ Tactical fast-path positions can return at completed depth `0` because no full-w
 
 The AI does not claim to always reach full-width depth 10. It uses iterative deepening under a time budget and reports the depth it actually completed. Forcing tactical lines can reach higher effective depth through extensions and quiescence.
 
-## How To Explain This During Defense
-
-### Minimax
-
-Minimax searches possible move sequences by assuming both players try to maximize their own result. This AI uses the Negamax form, which is a simpler equivalent for two-player zero-sum games.
-
-### Alpha-Beta
-
-Alpha-beta pruning avoids searching branches that cannot improve the current result. Good move ordering makes pruning stronger.
-
-### Heuristic
-
-At leaf nodes, the evaluator estimates position strength using Gomoku patterns: fives, fours, threes, twos, captures, capture pressure, and opponent threats.
-
-### Candidate Generation
-
-Searching all 361 cells every node is too expensive. The AI first preserves urgent tactical moves, then limits search to strong legal candidates near existing stones.
-
-### Double-Three
-
-A move that creates two or more free-threes is illegal unless it captures. The AI validates this before accepting candidates or returning a move.
-
-### Endgame Capture
-
-A five is not automatically final if the opponent can immediately capture stones from that line. The game tracks a pending win and requires the opponent to answer by capture; otherwise the original player wins.
-
-### Why Full-Width Depth 10 Is Expensive
-
-Even after candidate limiting, Gomoku has a large branching factor. Full-width depth 10 would require searching too many move sequences under a 450 ms interactive budget. The AI therefore uses iterative deepening, alpha-beta pruning, tactical maps, and strict time control.
-
-### Effective Tactical Depth
-
-The AI reports completed full-width depth separately from effective depth. Completed depth is the last full iterative-deepening depth finished. Effective depth includes tactical extensions and quiescence-like forcing search, so forcing lines can be examined deeper without expanding every quiet branch.
-
 ## Project Status
 
 Implemented:
@@ -302,4 +268,4 @@ Implemented:
 - alpha-beta pruning
 - tactical extensions
 - validation tests
-- benchmark and defense report tools
+- benchmark and AI report tools
