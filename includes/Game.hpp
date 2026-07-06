@@ -8,6 +8,7 @@
 
 # include <SFML/Graphics.hpp>
 # include <cstddef>
+# include <string>
 # include <vector>
 
 class Game
@@ -31,6 +32,13 @@ private:
 	void maybePlayAI();
 	void playAI();
 	void toggleGameMode();
+	void suggestMove();
+	void clearSuggestion();
+	void setFeedback(const std::string &message);
+	bool hasActiveFeedback() const;
+	UI::StatusPanel buildStatusPanel() const;
+	std::string formatCoordinate(std::size_t x, std::size_t y) const;
+	Board::Cell opponentOf(Board::Cell cell) const;
 	bool isDoubleThreeMoveLegal(std::size_t x, std::size_t y, int &freeThrees, std::vector<Rules::Position> &captures) const;
 	void printMoveAttempt(std::size_t x, std::size_t y, int freeThrees, std::size_t captures, bool legal) const;
 	void showIllegalDoubleThree(std::size_t x, std::size_t y, int freeThrees);
@@ -58,6 +66,21 @@ private:
 	std::size_t m_blackCaptures;
 	std::size_t m_whiteCaptures;
 	long long m_lastAIThinkingMs;
+	int m_lastAICompletedDepth;
+	std::size_t m_lastAIEffectiveDepth;
+	std::string m_lastAIStopReason;
+	std::string m_lastAIFastPathReason;
+	bool m_hasSuggestion;
+	std::size_t m_suggestionX;
+	std::size_t m_suggestionY;
+	long long m_lastSuggestionMs;
+	int m_lastSuggestionDepth;
+	std::size_t m_lastSuggestionEffectiveDepth;
+	std::string m_lastSuggestionStopReason;
+	std::string m_lastSuggestionFastPathReason;
+	std::string m_feedbackMessage;
+	sf::Clock m_feedbackClock;
+	bool m_debugOverlay;
 	bool m_pendingWin;
 	Board::Cell m_pendingWinner;
 	std::vector<Rules::Position> m_pendingLine;

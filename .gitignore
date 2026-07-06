@@ -1,3 +1,27 @@
+# Build outputs
 Gomoku
 rules_tests
+ai_bench
 obj/
+*.o
+*.d
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local/generated reports
+Gomoku_Detailed_Report_3-7-26.pdf
+Gomoku_Project_Detailed_Status_Report_M30.pdf
+*:Zone.Identifier
+*Zone.Identifier
