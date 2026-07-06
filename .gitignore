@@ -12,7 +12,8 @@ obj/
 *.temp
 
 # Documentation
-docs/
+docs\DEFENSE_GUIDE.md
+docs\FINAL_QA_CHECKLIST.md
 
 # OS/editor files
 .DS_Store

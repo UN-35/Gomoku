@@ -1,18 +1,176 @@
 # Gomoku
 
-Gomoku is a C++17/SFML implementation of the 42 Gomoku project. It supports a 19x19 board, Human vs Human hotseat mode, Human vs AI mode, move suggestions, captures, forbidden double-three handling, and an AI built around iterative-deepening Negamax search.
+> A mandatory 42 Gomoku project written in C++17 with SFML.
 
-## 42 Subject Summary
+Gomoku is a polished 19x19 board game implementation with Human vs Human play, Human vs AI play, AI suggestions, captures, endgame capture handling, forbidden double-three validation, and a timed Negamax AI.
 
-The project implements Gomoku on a 19x19 board with the expected subject rules: alignment wins, captures, forbidden double-threes, Human vs Human play, Human vs AI play, and an AI suggestion feature. The code is split into clear modules:
+The project focuses on correctness first: the game rules, AI candidates, suggestions, and search validation all use the same rule logic.
 
-- `Board`: board storage
-- `Rules`: rule checks, captures, wins, double-three logic
-- `Game`: event handling and game flow
-- `UI`: SFML rendering
-- `AI`: candidate generation, evaluation, and search
+---
 
-## Requirements
+## ✨ Project Overview
+
+- **Language:** C++17
+- **Graphics:** SFML
+- **Board:** 19x19
+- **Modes:** Human vs Human and Human vs AI
+- **AI:** Iterative-deepening Negamax with alpha-beta pruning
+- **Build:** Makefile
+- **Scope:** Mandatory project only
+
+The code is split into small modules so rules, rendering, game flow, and AI search stay separate.
+
+---
+
+## 📸 Screenshots
+
+These UI previews are generated from the current project layout and status panel styling.
+
+| Main gameplay board | Human vs AI |
+| --- | --- |
+| ![Main gameplay board](docs/screenshots/gameplay-board.png) | ![Human vs AI mode](docs/screenshots/human-vs-ai.png) |
+
+| Suggestion mode | Debug/status panel |
+| --- | --- |
+| ![AI suggestion highlight](docs/screenshots/suggestion-mode.png) | ![Debug status panel](docs/screenshots/debug-status-panel.png) |
+
+| Rule feedback / pending capture |
+| --- |
+| ![Rule feedback and pending capturable five](docs/screenshots/rule-feedback.png) |
+
+---
+
+## ✅ Features
+
+- Clean 19x19 Gomoku board
+- Stone placement on valid intersections
+- Turn switching
+- Human vs Human hotseat mode
+- Human vs AI mode
+- AI suggestion mode in Human vs Human
+- Status panel with current mode, player, captures, AI metrics, and feedback
+- Debug overlay with search metrics
+- Restart and mode toggle
+- Safe close window / `Esc` exit
+
+---
+
+## 📏 Mandatory Rules Implemented
+
+- **Alignment win:** 5 or more stones in a row wins.
+- **Directions checked:** horizontal, vertical, diagonal down-right, diagonal up-right.
+- **Captures:** exactly two opponent stones are removed when flanked:
+
+```text
+CurrentPlayer Opponent Opponent CurrentPlayer
+```
+
+- **Capture victory:** capturing 10 stones wins immediately.
+- **Endgame capture rule:** a 5+ line only wins immediately if the opponent cannot break it by capture.
+- **Pending five:** if a line is capturable, the defender must capture from that line on the next move.
+- **Forbidden double-three:** moves creating two or more free-threes are rejected.
+- **Capture exception:** double-three is legal if the move also captures a pair.
+- **Invalid moves:** occupied cells, outside-board clicks, and illegal double-threes are rejected.
+
+---
+
+## 🤖 AI Features
+
+The AI is designed for interactive play under a strict time budget.
+
+- Human is **Black**, AI is **White** in Human vs AI mode.
+- AI suggestions use the same search as AI moves.
+- AI never intentionally returns occupied or illegal moves.
+- Default total AI time budget: **450 ms**
+- Default max search depth: **8**
+- UI reports:
+  - AI thinking time
+  - completed depth
+  - max effective depth
+  - stop reason
+  - tactical fast-path reason
+
+### Search Pipeline
+
+1. Tactical fast paths: immediate win, capture win, urgent blocks, pending capture answer.
+2. Candidate generation using tactical maps and proximity.
+3. Candidate legality filtering through the official rules.
+4. Iterative-deepening Negamax search.
+5. Alpha-beta pruning, transposition table, and move ordering.
+6. Safe fallback if the time budget is nearly exhausted.
+
+---
+
+## 🧠 AI Explanation
+
+### Negamax / Minimax
+
+Minimax explores future moves assuming both players choose their best option. Negamax is a simpler equivalent for two-player zero-sum games: the opponent's score is the negative of the current player's score.
+
+### Alpha-Beta Pruning
+
+Alpha-beta pruning skips branches that cannot improve the final decision. Good candidate ordering makes pruning much more effective.
+
+### Iterative Deepening
+
+The AI searches depth 1, then depth 2, then depth 3, and so on. If the timer expires during a depth, that incomplete depth is discarded and the best move from the last completed depth is used.
+
+### Tactical Maps
+
+Tactical maps mark important cells for the current position:
+
+- immediate wins
+- immediate blocks
+- captures
+- capture wins
+- open-four creation
+- open-four blocks
+- pending endgame capture answers
+
+This avoids repeatedly rescanning the full board for every candidate.
+
+### Evaluator / Heuristic
+
+The evaluator scores the board from the AI player's perspective:
+
+```text
+score = myScore - opponentScore
+```
+
+It considers:
+
+- five or more
+- open four
+- closed four
+- open three
+- broken three
+- open two
+- capture count
+- capture pressure
+- opponent threats
+
+### Transposition Table And Zobrist Hashing
+
+Search positions are stored in a transposition table using Zobrist hashes. The hash includes board stones, side to move, capture counts, and pending endgame-capture state.
+
+During search, the hash is updated incrementally with apply/undo simulation.
+
+### Apply/Undo Search
+
+Instead of copying the whole game state at every node, the search applies a move, explores the child node, then undoes the move exactly. Undo restores stones, captures, winner state, pending state, hash, and incremental evaluation.
+
+### Completed Depth vs Effective Depth
+
+- **Completed depth:** the last full iterative-deepening depth that finished within the time limit.
+- **Effective depth:** the deepest tactical line reached through extensions or quiescence-like forcing search.
+
+The AI does **not** claim to always complete full-width depth 10. It reports the depth it actually completed and can search deeper only on forcing tactical lines.
+
+---
+
+## 🛠️ Build And Run
+
+### Requirements
 
 - C++17 compiler
 - `make`
@@ -24,248 +182,166 @@ On Debian/Ubuntu:
 sudo apt install libsfml-dev
 ```
 
-## Build And Run
+### Build
 
 ```sh
 make
+```
+
+### Run
+
+```sh
 ./Gomoku
 ```
 
-## Extra Commands
+---
+
+## 🎮 Controls
+
+| Key | Action |
+| --- | --- |
+| `M` | Toggle Human vs Human / Human vs AI |
+| `S` | Ask for an AI suggestion in Human vs Human |
+| `D` | Toggle debug overlay |
+| `R` | Restart game |
+| `Esc` | Quit |
+| Close window | Quit |
+
+Debug test setups:
+
+| Key | Setup |
+| --- | --- |
+| `F1` | Clear board |
+| `F2` | Illegal double-three test |
+| `F3` | Legal single free-three test |
+| `F4` | Blocked-three test |
+| `F5` | Double-three-by-capture test |
+
+---
+
+## 📦 Makefile Commands
 
 ```sh
-make test       # run rule and AI validation tests
-make bench      # run AI benchmark positions
-make ai-report  # print an AI architecture report and benchmark table
-make clean      # remove object files
-make fclean     # remove objects and generated executables
-make re         # rebuild from clean
+make           # build Gomoku
+make test      # run rule and AI validation tests
+make bench     # run AI benchmark positions
+make ai-report # print AI architecture summary and benchmark table
+make clean     # remove object files
+make fclean    # remove objects and generated executables
+make re        # rebuild from clean
 ```
 
-## Controls
+Do not run `make bench` and `make ai-report` at the same time because both use the `ai_bench` executable.
 
-- `M`: toggle Human vs Human / Human vs AI
-- `S`: request an AI suggestion in Human vs Human mode
-- `D`: toggle debug overlay
-- `R`: restart
-- `Esc`: quit
-- Close window: quit
+---
 
-In Human vs AI mode, the human plays Black and the AI plays White.
+## 📊 Benchmark / Performance
 
-## Implemented Rules
-
-- The board is 19x19.
-- A player wins by aligning 5 or more stones horizontally, vertically, or diagonally.
-- Captures remove exactly two opponent stones when they are flanked:
-
-```text
-CurrentPlayer Opponent Opponent CurrentPlayer
-```
-
-- Capturing 10 opponent stones wins immediately.
-- Endgame capture rule: a 5-or-more alignment wins only if the opponent cannot immediately capture stones from that line. If the opponent can break the line, the game continues and the opponent must answer.
-- Forbidden double-three rule: a move is illegal if it creates two or more free-three alignments.
-- Double-three by capture exception: a double-three move is allowed if it also captures at least one pair.
-- Occupied cells and clicks outside valid intersections are rejected.
-
-## UI And Debug Visibility
-
-The right-side status panel shows:
-
-- current mode
-- current player or winner
-- Black and White capture counts
-- pending capturable-five obligation
-- illegal move feedback
-- last AI thinking time
-- completed search depth
-- effective tactical depth
-- stop reason
-- fast-path reason when applicable
-- suggestion coordinate and suggestion search metrics
-
-Press `D` to show additional debug details such as nodes, cutoffs, transposition-table hits, and candidate counts.
-
-## AI Architecture
-
-The AI is designed to be correct first and fast enough for interactive play.
-
-### Candidate Generation
-
-The AI does not search every empty cell in normal positions. It uses a two-stage candidate pipeline:
-
-1. Tactical map cells first:
-   - immediate wins
-   - immediate blocks
-   - captures
-   - capture wins
-   - open-four creation
-   - open-four blocks
-   - pending endgame capture answers
-2. Proximity candidates near existing stones.
-
-Candidates are filtered through the official legality path, including occupied cells and forbidden double-threes.
-
-### Tactical Maps
-
-Tactical maps are lightweight per-position maps keyed by Zobrist hash and side to move. They cache important tactical facts for each plausible cell so the AI does not repeatedly rescan the board for every candidate.
-
-The maps track:
-
-- occupied-neighborhood cells
-- immediate win cells
-- immediate block cells
-- capture cells
-- capture-win cells
-- open-four creation cells
-- open-four block cells
-- pending endgame capture answers
-
-### Evaluator
-
-The evaluator is line-based and incremental during search. It scores rows, columns, diagonals, and anti-diagonals, then updates only affected lines after simulated moves.
-
-### Search
-
-The search uses:
-
-- Negamax Minimax
-- alpha-beta pruning
-- iterative deepening
-- a total time budget
-- transposition table
-- Zobrist hashing
-- apply/undo simulation
-- tactical extensions
-- quiescence-like forcing search
-
-Default search settings currently use a 450 ms time budget and max depth 8. The AI returns the best move from the last fully completed depth if time expires.
-
-### Default AI Settings
-
-Evaluation-safe runtime defaults are:
-
-| Setting | Default |
-| --- | ---: |
-| AI time limit | 450 ms |
-| Max search depth | 8 |
-| Root candidate limit | 20 |
-| Inner search candidate limit | 10 |
-| Validation mode | off |
-| AI console debug | off |
-| UI debug overlay | off, toggled with `D` |
-
-The fixed root and inner limits are upper-level knobs. During search, adaptive profiles narrow candidates further by game phase and depth while preserving urgent tactical moves.
-
-### Transposition Table And Zobrist Hashing
-
-Search positions are hashed using Zobrist hashing. The hash includes board stones, side to move, capture counts, and pending endgame-capture state. During search, hashes are updated incrementally through apply/undo.
-
-The transposition table stores:
-
-- depth
-- score
-- bound type
-- best move
-
-### Apply/Undo Search
-
-Search simulation uses reversible `applySearchMove` / `undoSearchMove` logic instead of copying full game states at every node. Undo restores:
-
-- placed stone
-- captured stones
-- capture counts
-- current player
-- winner/game-over state
-- pending endgame-capture state
-- Zobrist hash
-- incremental evaluation score
-
-### Tactical Extensions And Quiescence
-
-The AI can extend search on forcing moves such as wins, blocks, open-four threats, capture wins, and pending-line answers. At unstable leaves, it can run a limited forcing search instead of evaluating immediately.
-
-This is why the AI reports both:
-
-- completed iterative-deepening depth
-- max effective depth including extensions/quiescence
-
-### Validation Mode
-
-The AI includes an optional validation mode used by tests. It checks:
-
-- returned AI moves against official legality
-- optimized candidates against official legality
-- cached move analysis against official legality
-- tactical maps against slow reference checks
-- apply/undo restoration of board, captures, pending state, winner, hash, and evaluation
-
-### Benchmark Mode
-
-`make bench` runs predefined positions:
-
-- empty
-- early game
-- midgame
-- open-four threat
-- capture-heavy
-- crowded
-
-The output includes completed depth, effective depth, stop reason, fast-path reason, nodes, cutoffs, cache metrics, and candidate metrics.
-
-## Heuristic Summary
-
-The evaluator scores from the AI player's perspective:
-
-```text
-score = myScore - opponentScore
-```
-
-Patterns considered include:
-
-- five or more: decisive
-- open four: very strong
-- closed four: strong
-- open three: strong development threat
-- broken three: useful tactical shape
-- open two: light shape potential
-- captures: material and tactical advantage
-- capture pressure: near capture-win states are urgent
-- opponent threats: heavily negative and prioritized for blocking
-
-The heuristic does not replace rules. Terminal wins, capture wins, legal moves, captures, double-three restrictions, and endgame capture rules are handled separately by rule/search logic.
-
-## Current Performance
-
-Current measured benchmark behavior with a 450 ms time budget:
+Current measured behavior with the default **450 ms** AI time budget:
 
 | Position | Completed Depth | Max Effective Depth |
 | --- | ---: | ---: |
 | Empty | 5 | 6 |
-| Early | 4 | 5 |
+| Early game | 4 | 5 |
 | Midgame | 3 | 6 |
 | Capture-heavy | 4 | 5 |
 
-Tactical fast-path positions can return at completed depth `0` because no full-width search is needed. In those cases the UI and benchmark report the fast-path reason, such as `block-immediate-win`, and an effective tactical depth.
+Tactical fast-path positions can return with completed depth `0`. That is intentional: if the AI finds an immediate win or mandatory block, it can play without full-width search. The UI and benchmark report the fast-path reason.
 
-The AI does not claim to always reach full-width depth 10. It uses iterative deepening under a time budget and reports the depth it actually completed. Forcing tactical lines can reach higher effective depth through extensions and quiescence.
+---
 
-## Project Status
+## 🗂️ Project Structure
 
-Implemented:
+```text
+.
+├── includes/
+│   ├── AI.hpp
+│   ├── Board.hpp
+│   ├── Evaluator.hpp
+│   ├── Game.hpp
+│   ├── Rules.hpp
+│   ├── UI.hpp
+│   └── Zobrist.hpp
+├── src/
+│   ├── AI.cpp
+│   ├── Board.cpp
+│   ├── Evaluator.cpp
+│   ├── Game.cpp
+│   ├── Rules.cpp
+│   ├── UI.cpp
+│   ├── Zobrist.cpp
+│   └── main.cpp
+├── tests/
+│   ├── ai_bench.cpp
+│   └── rules_tests.cpp
+├── docs/
+│   ├── DEFENSE_GUIDE.md
+│   ├── FINAL_QA_CHECKLIST.md
+│   └── screenshots/
+├── Makefile
+└── README.md
+```
 
-- Human vs Human
-- Human vs AI
-- AI suggestions
-- captures
-- capture win
-- alignment win
-- endgame capture rule
+---
+
+## 🧪 Testing And Validation
+
+`make test` covers:
+
+- alignment wins in all directions
+- 6+ alignment wins
+- no false win with 4 stones
+- captures in all directions
+- multiple captures
+- no capture of 1 or 3 stones
+- capture victory
+- endgame capture pending state
 - forbidden double-three
-- double-three capture exception
-- iterative-deepening Negamax AI
-- alpha-beta pruning
-- tactical extensions
-- validation tests
-- benchmark and AI report tools
+- double-three-by-capture exception
+- AI legal move checks
+- AI apply/undo restoration
+- Zobrist hash restoration
+- AI timing fallback behavior
+
+The AI also has an optional validation mode used by tests to compare optimized candidate generation and tactical maps against official rule checks.
+
+---
+
+## 🧾 Defense Notes
+
+For evaluation, the shortest explanation is:
+
+- The game rules are centralized in `Rules`.
+- `Board` only stores cells.
+- `Game` handles input and turn flow.
+- `UI` only renders state.
+- `AI` searches legal candidate moves using Negamax.
+- Alpha-beta pruning and move ordering reduce the search tree.
+- Iterative deepening keeps the AI responsive under 450 ms.
+- Zobrist hashing and a transposition table cache repeated positions.
+- Apply/undo avoids expensive full state copies during search.
+- Completed depth is honest full-width depth; effective depth includes tactical extensions.
+
+More detailed rehearsal notes are available in:
+
+```text
+docs/DEFENSE_GUIDE.md
+```
+
+---
+
+## ⚠️ Known Limits
+
+- The AI does not always complete full-width depth 10 under the 450 ms budget.
+- Search depth depends on position complexity and tactical urgency.
+- Tactical fast paths can return at completed depth `0` when a direct win/block is enough.
+- The benchmark is optional and can be verbose.
+- No bonus features are claimed.
+
+---
+
+## 👤 Author / 42
+
+This repository is prepared as a 42 Gomoku mandatory project submission.
+
+The implementation aims to be easy to evaluate: build commands are simple, tests are included, and AI depth/timing are visible both in the UI and benchmark output.
